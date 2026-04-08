@@ -1,0 +1,196 @@
+version: '3.9'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:16.2-alpine
+    container_name: io-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-io_cards}
+      POSTGRES_USER: ${POSTGRES_USER:-iouser}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-iopassword}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./migrations:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-iouser} -d ${POSTGRES_DB:-io_cards}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - io-network
+
+  # Apache Kafka
+  kafka:
+    image: apache/kafka:4.0.2
+    container_name: io-kafka
+    ports:
+      - "9092:9092"
+      - "9093:9093"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_NUM_PARTITIONS: 3
+      CLUSTER_ID: io-kafka-cluster-1
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-broker-api-versions.sh --bootstrap-server localhost:9092 || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    networks:
+      - io-network
+
+  # Card Issuer Service
+  card-issuer:
+    build:
+      context: .
+      dockerfile: apps/card-issuer/Dockerfile
+    container_name: io-card-issuer
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      CARD_ISSUER_PORT: 3000
+      CARD_ISSUER_HOST: 0.0.0.0
+      DATABASE_URL: postgresql://${POSTGRES_USER:-iouser}:${POSTGRES_PASSWORD:-iopassword}@postgres:5432/${POSTGRES_DB:-io_cards}
+      KAFKA_BROKERS: kafka:9092
+      KAFKA_CLIENT_ID: card-issuer
+      KAFKA_TOPIC_CARD_REQUESTED: io.card.requested.v1
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      LOG_PRETTY: ${LOG_PRETTY:-false}
+      PROMETHEUS_METRICS_ENABLED: ${PROMETHEUS_METRICS_ENABLED:-true}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:3000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    restart: unless-stopped
+    networks:
+      - io-network
+
+  # Card Processor Service
+  card-processor:
+    build:
+      context: .
+      dockerfile: apps/card-processor/Dockerfile
+    container_name: io-card-processor
+    ports:
+      - "3001:3001"
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      CARD_PROCESSOR_PORT: 3001
+      CARD_PROCESSOR_HOST: 0.0.0.0
+      DATABASE_URL: postgresql://${POSTGRES_USER:-iouser}:${POSTGRES_PASSWORD:-iopassword}@postgres:5432/${POSTGRES_DB:-io_cards}
+      KAFKA_BROKERS: kafka:9092
+      KAFKA_CLIENT_ID: card-processor
+      KAFKA_GROUP_ID_PROCESSOR: card-processor-group
+      KAFKA_TOPIC_CARD_REQUESTED: io.card.requested.v1
+      KAFKA_TOPIC_CARDS_ISSUED: io.cards.issued.v1
+      KAFKA_TOPIC_CARD_REQUESTED_DLQ: io.card.requested.v1.dlq
+      PROCESSOR_DETERMINISTIC: ${PROCESSOR_DETERMINISTIC:-false}
+      PROCESSOR_SUCCESS_RATE: ${PROCESSOR_SUCCESS_RATE:-0.7}
+      PROCESSOR_MIN_LATENCY_MS: ${PROCESSOR_MIN_LATENCY_MS:-200}
+      PROCESSOR_MAX_LATENCY_MS: ${PROCESSOR_MAX_LATENCY_MS:-500}
+      RETRY_MAX_ATTEMPTS: ${RETRY_MAX_ATTEMPTS:-3}
+      RETRY_DELAYS_MS: ${RETRY_DELAYS_MS:-1000,2000,4000}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      LOG_PRETTY: ${LOG_PRETTY:-false}
+      PROMETHEUS_METRICS_ENABLED: ${PROMETHEUS_METRICS_ENABLED:-true}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:3001/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    restart: unless-stopped
+    networks:
+      - io-network
+
+  # Prometheus
+  prometheus:
+    image: prom/prometheus:v2.51.1
+    container_name: io-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/usr/share/prometheus/console_libraries'
+      - '--web.console.templates=/usr/share/prometheus/consoles'
+      - '--web.enable-lifecycle'
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:9090/-/healthy"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+    networks:
+      - io-network
+
+  # Grafana
+  grafana:
+    image: grafana/grafana:10.4.1
+    container_name: io-grafana
+    ports:
+      - "3002:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: false
+      GF_SERVER_ROOT_URL: http://localhost:3002
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:3000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+    networks:
+      - io-network
+
+volumes:
+  postgres_data:
+    driver: local
+  kafka_data:
+    driver: local
+  prometheus_data:
+    driver: local
+  grafana_data:
+    driver: local
+
+networks:
+  io-network:
+    driver: bridge

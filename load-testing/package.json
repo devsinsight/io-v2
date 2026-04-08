@@ -1,0 +1,14 @@
+{
+  "name": "@io/load-testing",
+  "version": "1.0.0",
+  "description": "Load testing scripts for IO Cards System using k6",
+  "type": "module",
+  "scripts": {
+    "test:smoke": "k6 run scenarios/smoke.js",
+    "test:load": "k6 run scenarios/load.js",
+    "test:stress": "k6 run scenarios/stress.js"
+  },
+  "keywords": ["k6", "load-testing", "performance"],
+  "author": "IO Team",
+  "license": "MIT"
+}
