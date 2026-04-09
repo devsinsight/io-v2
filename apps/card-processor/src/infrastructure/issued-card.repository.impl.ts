@@ -2,14 +2,14 @@
  * PostgreSQL implementation of IssuedCardRepository
  */
 
-import { Database } from './database.js';
-import { Logger } from './logger.js';
+import { Database } from './database';
+import { Logger } from './logger';
 import {
   IssuedCardRepository,
   IssuedCardEntity,
   CreateIssuedCardData,
   UpdateCardRequestStatusData,
-} from '../domain/issued-card.repository.js';
+} from '../domain/issued-card.repository';
 import { DatabaseError } from '@io/shared';
 
 export class PostgresIssuedCardRepository implements IssuedCardRepository {

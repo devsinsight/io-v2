@@ -2,13 +2,13 @@
  * PostgreSQL implementation of CardRequestRepository
  */
 
-import { Database } from './database.js';
-import { Logger } from './logger.js';
+import { Database } from './database';
+import { Logger } from './logger';
 import {
   CardRequestRepository,
   CardRequestEntity,
   CreateCardRequestData,
-} from '../domain/card-request.repository.js';
+} from '../domain/card-request.repository';
 import { DuplicateCustomerError, DatabaseError, CardRequestStatus } from '@io/shared';
 
 export class PostgresCardRequestRepository implements CardRequestRepository {

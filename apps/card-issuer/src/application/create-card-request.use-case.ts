@@ -10,11 +10,12 @@ import {
   CardRequestedEventData,
   generateRequestId,
   CardRequestStatus,
+  DuplicateCustomerError,
 } from '@io/shared';
-import { CardRequestRepository } from '../domain/card-request.repository.js';
-import { KafkaProducerClient } from '../infrastructure/kafka-producer.js';
-import { Logger } from '../infrastructure/logger.js';
-import { Metrics } from '../infrastructure/metrics.js';
+import { CardRequestRepository } from '../domain/card-request.repository';
+import { KafkaProducerClient } from '../infrastructure/kafka-producer';
+import { Logger } from '../infrastructure/logger';
+import { Metrics } from '../infrastructure/metrics';
 
 export class CreateCardRequestUseCase {
   constructor(
@@ -87,6 +88,11 @@ export class CreateCardRequestUseCase {
         message: 'Card request received and is being processed',
       };
     } catch (error) {
+      // Track duplicate requests in metrics
+      if (error instanceof DuplicateCustomerError) {
+        this.metrics.cardRequestsDuplicateTotal.inc();
+      }
+
       this.logger.error(
         {
           error,

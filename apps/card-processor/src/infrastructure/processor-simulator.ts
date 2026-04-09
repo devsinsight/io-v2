@@ -3,9 +3,8 @@
  * Simulates external workload with configurable success/failure behavior
  */
 
-import { ProcessorConfig } from '../config/config.js';
-import { Logger } from './logger.js';
-import { CardProcessingError } from '@io/shared';
+import { ProcessorConfig } from '../config/config';
+import { Logger } from './logger';
 
 export interface ProcessingResult {
   success: boolean;
@@ -21,6 +20,7 @@ export class ProcessorSimulator {
 
   /**
    * Simulate card processing with latency and random success/failure
+   * Throws error on failure to trigger retry logic
    */
   async process(requestId: string, forceError: boolean): Promise<ProcessingResult> {
     const start = Date.now();
@@ -39,7 +39,7 @@ export class ProcessorSimulator {
     } else {
       const error = 'Simulated processing failure';
       this.logger.warn({ requestId, duration, error }, 'Card processing failed');
-      return { success: false, duration, error };
+      throw new Error(error);
     }
   }
 

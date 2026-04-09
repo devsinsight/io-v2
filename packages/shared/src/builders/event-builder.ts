@@ -13,7 +13,7 @@ import {
   DLQEvent,
   DLQEventData,
   EventTypes,
-} from '../contracts/events.js';
+} from '../contracts/events';
 
 /**
  * Base event builder options

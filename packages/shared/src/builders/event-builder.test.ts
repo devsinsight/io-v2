@@ -4,7 +4,7 @@
 
 import { describe, it, expect } from '@jest/globals';
 import { EventBuilder } from './event-builder';
-import { EventTypes, CardRequestStatus } from '../contracts/events';
+import { EventTypes } from '../contracts/events';
 
 describe('EventBuilder', () => {
   describe('createCardRequestedEvent', () => {
@@ -24,7 +24,7 @@ describe('EventBuilder', () => {
           currency: 'PEN' as const,
         },
         forceError: false,
-        status: CardRequestStatus.PENDING,
+        status: 'PENDING' as const,
         createdAt: new Date().toISOString(),
       };
 
@@ -56,7 +56,7 @@ describe('EventBuilder', () => {
           currency: 'USD' as const,
         },
         forceError: false,
-        status: CardRequestStatus.PENDING,
+        status: 'PENDING' as const,
         createdAt: new Date().toISOString(),
       };
 
@@ -124,7 +124,7 @@ describe('EventBuilder', () => {
             currency: 'PEN' as const,
           },
           forceError: true,
-          status: CardRequestStatus.PENDING,
+          status: 'PENDING' as const,
           createdAt: new Date().toISOString(),
         },
         { source: 'card-issuer' }

@@ -4,19 +4,19 @@
  */
 
 // Contracts
-export * from './contracts/events.js';
-export * from './contracts/dtos.js';
+export * from './contracts/events';
+export * from './contracts/dtos';
 
 // Validation
-export * from './validation/schemas.js';
+export * from './validation/schemas';
 
 // Builders
-export * from './builders/event-builder.js';
+export * from './builders/event-builder';
 
 // Errors
-export * from './errors/error-types.js';
+export * from './errors/error-types';
 
 // Utils
-export * from './utils/logger.js';
-export * from './utils/id-generator.js';
-export * from './utils/serializer.js';
+export * from './utils/logger';
+export * from './utils/id-generator';
+export * from './utils/serializer';

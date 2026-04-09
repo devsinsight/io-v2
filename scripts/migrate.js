@@ -5,6 +5,7 @@
  * Runs SQL migrations against PostgreSQL
  */
 
+require('dotenv').config();
 const fs = require('fs');
 const path = require('path');
 const { Client } = require('pg');

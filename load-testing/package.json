@@ -2,13 +2,18 @@
   "name": "@io/load-testing",
   "version": "1.0.0",
   "description": "Load testing scripts for IO Cards System using k6",
-  "type": "module",
+  "type": "commonjs",
   "scripts": {
     "test:smoke": "k6 run scenarios/smoke.js",
     "test:load": "k6 run scenarios/load.js",
-    "test:stress": "k6 run scenarios/stress.js"
+    "test:stress": "k6 run scenarios/stress.js",
+    "test:processor": "node test-processor.js"
   },
   "keywords": ["k6", "load-testing", "performance"],
   "author": "IO Team",
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "kafkajs": "^2.2.4",
+    "uuid": "^9.0.0"
+  }
 }

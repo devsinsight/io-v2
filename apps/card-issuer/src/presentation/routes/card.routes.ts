@@ -8,14 +8,15 @@ import {
   CreateCardRequestSchema,
   CreateCardRequestDTO,
   ValidationError,
-  isApplicationError,
 } from '@io/shared';
-import { CreateCardRequestUseCase } from '../../application/create-card-request.use-case.js';
+import { CreateCardRequestUseCase } from '../../application/create-card-request.use-case';
+import { GetCardRequestStatusUseCase } from '../../application/get-card-request-status.use-case';
 
 export async function cardRoutes(
   fastify: FastifyInstance,
   options: {
     createCardRequestUseCase: CreateCardRequestUseCase;
+    getCardRequestStatusUseCase: GetCardRequestStatusUseCase;
   }
 ) {
   /**
@@ -26,8 +27,6 @@ export async function cardRoutes(
     '/cards/issue',
     {
       schema: {
-        description: 'Request a new card issuance',
-        tags: ['cards'],
         body: {
           type: 'object',
           required: ['customer', 'product'],
@@ -105,6 +104,63 @@ export async function cardRoutes(
       const result = await options.createCardRequestUseCase.execute(dto);
 
       return reply.code(202).send(result);
+    }
+  );
+
+  /**
+   * GET /cards/status/:requestId
+   * Get the status of a card request
+   */
+  fastify.get(
+    '/cards/status/:requestId',
+    {
+      schema: {
+        params: {
+          type: 'object',
+          required: ['requestId'],
+          properties: {
+            requestId: { type: 'string', format: 'uuid' },
+          },
+        },
+        response: {
+          200: {
+            description: 'Card request status',
+            type: 'object',
+            properties: {
+              requestId: { type: 'string', format: 'uuid' },
+              status: { type: 'string', enum: ['PENDING', 'PROCESSING', 'ISSUED', 'FAILED'] },
+              attempts: { type: 'number' },
+              lastError: { type: 'string' },
+              createdAt: { type: 'string', format: 'date-time' },
+              updatedAt: { type: 'string', format: 'date-time' },
+            },
+          },
+          404: {
+            description: 'Card request not found',
+            type: 'object',
+            properties: {
+              statusCode: { type: 'number' },
+              error: { type: 'string' },
+              message: { type: 'string' },
+            },
+          },
+        },
+      },
+    },
+    async (request: FastifyRequest<{ Params: { requestId: string } }>, reply: FastifyReply) => {
+      const { requestId } = request.params;
+
+      const result = await options.getCardRequestStatusUseCase.execute(requestId);
+
+      if (!result) {
+        return reply.code(404).send({
+          statusCode: 404,
+          error: 'Not Found',
+          message: `Card request with ID ${requestId} not found`,
+        });
+      }
+
+      return reply.code(200).send(result);
     }
   );
 }

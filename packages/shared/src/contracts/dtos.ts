@@ -3,7 +3,7 @@
  * Pure data structures for API requests and responses
  */
 
-import { Customer, Product } from './events.js';
+import { Customer, Product } from './events';
 
 /**
  * Request DTO for POST /cards/issue

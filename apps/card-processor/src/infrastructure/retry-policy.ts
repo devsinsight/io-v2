@@ -3,8 +3,8 @@
  * Implements exponential backoff retry logic
  */
 
-import { RetryConfig } from '../config/config.js';
-import { Logger } from './logger.js';
+import { RetryConfig } from '../config/config';
+import { Logger } from './logger';
 
 export interface RetryResult<T> {
   success: boolean;

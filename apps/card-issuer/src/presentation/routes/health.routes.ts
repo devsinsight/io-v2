@@ -4,8 +4,8 @@
  */
 
 import { FastifyInstance } from 'fastify';
-import { Database } from '../../infrastructure/database.js';
-import { KafkaProducerClient } from '../../infrastructure/kafka-producer.js';
+import { Database } from '../../infrastructure/database';
+import { KafkaProducerClient } from '../../infrastructure/kafka-producer';
 
 export async function healthRoutes(
   fastify: FastifyInstance,
@@ -35,7 +35,7 @@ export async function healthRoutes(
         },
       },
     },
-    async (request, reply) => {
+    async () => {
       return { status: 'ok' };
     }
   );
@@ -82,7 +82,7 @@ export async function healthRoutes(
         },
       },
     },
-    async (request, reply) => {
+    async (_, reply) => {
       const checks: Record<string, string> = {};
 
       // Check PostgreSQL

@@ -4,16 +4,16 @@
  */
 
 import Fastify, { FastifyInstance } from 'fastify';
-import { Database } from '../infrastructure/database.js';
-import { KafkaConsumerClient } from '../infrastructure/kafka-consumer.js';
-import { KafkaProducerClient } from '../infrastructure/kafka-producer.js';
-import { Metrics } from '../infrastructure/metrics.js';
-import { Logger } from '../infrastructure/logger.js';
+import { Database } from '../infrastructure/database';
+import { KafkaConsumerClient } from '../infrastructure/kafka-consumer';
+import { KafkaProducerClient } from '../infrastructure/kafka-producer';
+import { Metrics } from '../infrastructure/metrics';
+import { Config } from '../config/config';
 
 export async function createHealthServer(
   port: number,
   host: string,
-  logger: Logger,
+  config: Config,
   deps: {
     database: Database;
     kafkaConsumer: KafkaConsumerClient;
@@ -22,7 +22,23 @@ export async function createHealthServer(
   }
 ): Promise<FastifyInstance> {
   const fastify = Fastify({
-    logger,
+    logger: {
+      level: config.logLevel,
+      transport: config.logPretty
+        ? {
+            target: 'pino-pretty',
+            options: {
+              colorize: true,
+              translateTime: 'SYS:standard',
+              ignore: 'pid,hostname',
+            },
+          }
+        : undefined,
+      base: {
+        service: 'card-processor-health',
+        environment: config.nodeEnv,
+      },
+    },
     disableRequestLogging: true,
   });
 
@@ -30,7 +46,7 @@ export async function createHealthServer(
    * GET /health
    * Liveness probe
    */
-  fastify.get('/health', async (request, reply) => {
+  fastify.get('/health', async () => {
     return { status: 'ok' };
   });
 
@@ -38,7 +54,7 @@ export async function createHealthServer(
    * GET /ready
    * Readiness probe
    */
-  fastify.get('/ready', async (request, reply) => {
+  fastify.get('/ready', async (_, reply) => {
     const checks: Record<string, string> = {};
 
     // Check PostgreSQL
@@ -68,7 +84,7 @@ export async function createHealthServer(
    * GET /metrics
    * Prometheus metrics endpoint
    */
-  fastify.get('/metrics', async (request, reply) => {
+  fastify.get('/metrics', async (_, reply) => {
     const metricsData = await deps.metrics.getMetrics();
     return reply
       .code(200)

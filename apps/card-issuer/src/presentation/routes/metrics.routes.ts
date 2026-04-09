@@ -3,8 +3,8 @@
  * Prometheus metrics endpoint
  */
 
-import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
-import { Metrics } from '../../infrastructure/metrics.js';
+import { FastifyInstance, FastifyReply } from 'fastify';
+import { Metrics } from '../../infrastructure/metrics';
 
 export async function metricsRoutes(
   fastify: FastifyInstance,
@@ -16,7 +16,7 @@ export async function metricsRoutes(
    * GET /metrics
    * Prometheus metrics endpoint
    */
-  fastify.get('/metrics', async (request: FastifyRequest, reply: FastifyReply) => {
+  fastify.get('/metrics', async (_, reply: FastifyReply) => {
     const metrics = await options.metrics.getMetrics();
     return reply
       .code(200)

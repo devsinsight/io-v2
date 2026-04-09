@@ -4,8 +4,8 @@
  */
 
 import { Kafka, Producer, ProducerRecord } from 'kafkajs';
-import { Config } from '../config/config.js';
-import { Logger } from './logger.js';
+import { Config } from '../config/config';
+import { Logger } from './logger';
 import { EventEnvelope } from '@io/shared';
 
 export class KafkaProducerClient {

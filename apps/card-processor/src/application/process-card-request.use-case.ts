@@ -14,13 +14,13 @@ import {
   generateExpirationDate,
   generateCVV,
 } from '@io/shared';
-import { IssuedCardRepository } from '../domain/issued-card.repository.js';
-import { KafkaProducerClient } from '../infrastructure/kafka-producer.js';
-import { ProcessorSimulator } from '../infrastructure/processor-simulator.js';
-import { RetryPolicy } from '../infrastructure/retry-policy.js';
-import { Logger } from '../infrastructure/logger.js';
-import { Metrics } from '../infrastructure/metrics.js';
-import { Config } from '../config/config.js';
+import { IssuedCardRepository } from '../domain/issued-card.repository';
+import { KafkaProducerClient } from '../infrastructure/kafka-producer';
+import { ProcessorSimulator } from '../infrastructure/processor-simulator';
+import { RetryPolicy } from '../infrastructure/retry-policy';
+import { Logger } from '../infrastructure/logger';
+import { Metrics } from '../infrastructure/metrics';
+import { Config } from '../config/config';
 
 export class ProcessCardRequestUseCase {
   constructor(

@@ -3,17 +3,17 @@
  * Entry point for the card processor consumer service
  */
 
-import { loadConfig } from './config/config.js';
-import { createLogger } from './infrastructure/logger.js';
-import { Database } from './infrastructure/database.js';
-import { KafkaConsumerClient } from './infrastructure/kafka-consumer.js';
-import { KafkaProducerClient } from './infrastructure/kafka-producer.js';
-import { Metrics } from './infrastructure/metrics.js';
-import { ProcessorSimulator } from './infrastructure/processor-simulator.js';
-import { RetryPolicy } from './infrastructure/retry-policy.js';
-import { PostgresIssuedCardRepository } from './infrastructure/issued-card.repository.impl.js';
-import { ProcessCardRequestUseCase } from './application/process-card-request.use-case.js';
-import { createHealthServer } from './presentation/health-server.js';
+import { loadConfig } from './config/config';
+import { createLogger } from './infrastructure/logger';
+import { Database } from './infrastructure/database';
+import { KafkaConsumerClient } from './infrastructure/kafka-consumer';
+import { KafkaProducerClient } from './infrastructure/kafka-producer';
+import { Metrics } from './infrastructure/metrics';
+import { ProcessorSimulator } from './infrastructure/processor-simulator';
+import { RetryPolicy } from './infrastructure/retry-policy';
+import { PostgresIssuedCardRepository } from './infrastructure/issued-card.repository.impl';
+import { ProcessCardRequestUseCase } from './application/process-card-request.use-case';
+import { createHealthServer } from './presentation/health-server';
 
 async function start() {
   // Load configuration
@@ -73,7 +73,7 @@ async function start() {
     logger.info('Kafka consumer connected and subscribed');
 
     // Start health HTTP server
-    healthServer = await createHealthServer(config.port, config.host, logger, {
+    healthServer = await createHealthServer(config.port, config.host, config, {
       database,
       kafkaConsumer,
       kafkaProducer,

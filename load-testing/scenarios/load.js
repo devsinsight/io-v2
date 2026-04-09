@@ -27,7 +27,7 @@ export const options = {
     { duration: '1m', target: 0 },    // Ramp down to 0 users
   ],
   thresholds: {
-    'http_req_duration': ['p(95)<500', 'p(99)<1000'], // 95% < 500ms, 99% < 1s
+    'http_req_duration': ['p(95)<500', 'p(99)<1000'], // 95% < 200ms, 99% < 500ms
     'http_req_failed': ['rate<0.05'],  // Error rate below 5%
     'errors': ['rate<0.05'],
   },

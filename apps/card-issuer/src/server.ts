@@ -6,34 +6,49 @@
 import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
-import { loadConfig } from './config/config.js';
-import { createLogger } from './infrastructure/logger.js';
-import { Database } from './infrastructure/database.js';
-import { KafkaProducerClient } from './infrastructure/kafka-producer.js';
-import { Metrics } from './infrastructure/metrics.js';
-import { PostgresCardRequestRepository } from './infrastructure/card-request.repository.impl.js';
-import { CreateCardRequestUseCase } from './application/create-card-request.use-case.js';
-import { cardRoutes } from './presentation/routes/card.routes.js';
-import { healthRoutes } from './presentation/routes/health.routes.js';
-import { metricsRoutes } from './presentation/routes/metrics.routes.js';
-import { errorHandlerPlugin } from './presentation/plugins/error-handler.js';
-import { requestLoggerPlugin } from './presentation/plugins/request-logger.js';
+import { loadConfig } from './config/config';
+import { Database } from './infrastructure/database';
+import { KafkaProducerClient } from './infrastructure/kafka-producer';
+import { Metrics } from './infrastructure/metrics';
+import { PostgresCardRequestRepository } from './infrastructure/card-request.repository.impl';
+import { CreateCardRequestUseCase } from './application/create-card-request.use-case';
+import { GetCardRequestStatusUseCase } from './application/get-card-request-status.use-case';
+import { cardRoutes } from './presentation/routes/card.routes';
+import { healthRoutes } from './presentation/routes/health.routes';
+import { metricsRoutes } from './presentation/routes/metrics.routes';
+import { errorHandlerPlugin } from './presentation/plugins/error-handler';
+import { requestLoggerPlugin } from './presentation/plugins/request-logger';
 
 async function start() {
   // Load configuration
   const config = loadConfig();
 
-  // Create logger
-  const logger = createLogger(config);
-
-  // Create Fastify instance
+  // Create Fastify instance with inline logger config
   const fastify = Fastify({
-    logger,
+    logger: {
+      level: config.logLevel,
+      transport: config.logPretty
+        ? {
+            target: 'pino-pretty',
+            options: {
+              colorize: true,
+              translateTime: 'SYS:standard',
+              ignore: 'pid,hostname',
+            },
+          }
+        : undefined,
+      base: {
+        service: 'card-issuer',
+        environment: config.nodeEnv,
+      },
+    },
     requestIdHeader: 'x-request-id',
     requestIdLogLabel: 'requestId',
     disableRequestLogging: true, // We handle logging in our plugin
     trustProxy: true,
   });
+
+  const logger = fastify.log;
 
   try {
     // Register security plugins
@@ -49,8 +64,8 @@ async function start() {
     // Initialize infrastructure
     logger.info('Initializing infrastructure...');
 
-    const database = new Database(config, logger);
-    const kafkaProducer = new KafkaProducerClient(config, logger);
+    const database = new Database(config, logger as any);
+    const kafkaProducer = new KafkaProducerClient(config, logger as any);
     const metrics = new Metrics();
 
     // Test database connection
@@ -65,14 +80,19 @@ async function start() {
     logger.info('Kafka producer connected');
 
     // Create repositories
-    const cardRequestRepository = new PostgresCardRequestRepository(database, logger);
+    const cardRequestRepository = new PostgresCardRequestRepository(database, logger as any);
 
     // Create use cases
     const createCardRequestUseCase = new CreateCardRequestUseCase(
       cardRequestRepository,
       kafkaProducer,
-      logger,
+      logger as any,
       metrics
+    );
+
+    const getCardRequestStatusUseCase = new GetCardRequestStatusUseCase(
+      cardRequestRepository,
+      logger as any
     );
 
     // Store dependencies in fastify instance for plugins
@@ -81,11 +101,14 @@ async function start() {
     (fastify as any).metrics = metrics;
 
     // Register custom plugins
-    await fastify.register(requestLoggerPlugin);
+    await fastify.register(requestLoggerPlugin, { metrics });
     await fastify.register(errorHandlerPlugin);
 
     // Register routes
-    await fastify.register(cardRoutes, { createCardRequestUseCase });
+    await fastify.register(cardRoutes, {
+      createCardRequestUseCase,
+      getCardRequestStatusUseCase
+    });
     await fastify.register(healthRoutes, { database, kafkaProducer });
 
     if (config.metricsEnabled) {

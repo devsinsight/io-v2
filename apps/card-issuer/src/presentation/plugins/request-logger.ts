@@ -3,11 +3,27 @@
  * Logs HTTP requests with timing and correlation IDs
  */
 
-import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
+import fp from 'fastify-plugin';
+import { FastifyInstance, FastifyRequest, FastifyReply, FastifyPluginOptions } from 'fastify';
+import { Metrics } from '../../infrastructure/metrics';
 
-export async function requestLoggerPlugin(fastify: FastifyInstance) {
-  // Log request start
-  fastify.addHook('onRequest', async (request: FastifyRequest, reply: FastifyReply) => {
+interface RequestLoggerOptions extends FastifyPluginOptions {
+  metrics: Metrics;
+}
+
+async function requestLoggerPluginImpl(
+  fastify: FastifyInstance,
+  options: RequestLoggerOptions
+) {
+  const { metrics } = options;
+
+  fastify.log.info('Registering request logger plugin');
+
+  // Log request start and store timestamp
+  fastify.addHook('onRequest', async (request: FastifyRequest) => {
+    // Store start time for duration calculation
+    (request as any).startTime = Date.now();
+
     request.log.info(
       {
         requestId: request.id,
@@ -21,19 +37,21 @@ export async function requestLoggerPlugin(fastify: FastifyInstance) {
 
   // Log request completion
   fastify.addHook('onResponse', async (request: FastifyRequest, reply: FastifyReply) => {
+    // Calculate duration in seconds
+    const duration = (Date.now() - (request as any).startTime) / 1000;
+
     request.log.info(
       {
         requestId: request.id,
         method: request.method,
         url: request.url,
         statusCode: reply.statusCode,
-        responseTime: reply.elapsedTime,
+        responseTime: duration,
       },
       'Request completed'
     );
 
-    // Update metrics if available
-    const metrics = (fastify as any).metrics;
+    // Update metrics
     if (metrics) {
       metrics.httpRequestsTotal.inc({
         method: request.method,
@@ -46,8 +64,16 @@ export async function requestLoggerPlugin(fastify: FastifyInstance) {
           method: request.method,
           path: request.routeOptions?.url || request.url,
         },
-        reply.elapsedTime / 1000
+        duration
       );
     }
   });
+
+  fastify.log.info('Request logger plugin registered successfully');
 }
+
+// Export as fastify-plugin to ensure it has access to parent scope
+export const requestLoggerPlugin = fp(requestLoggerPluginImpl, {
+  name: 'request-logger-plugin',
+  fastify: '5.x'
+});

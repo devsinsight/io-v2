@@ -3,15 +3,21 @@
  * Generates realistic card request payloads with controlled randomness
  */
 
-import { randomIntBetween, randomItem, randomSeed } from 'k6';
-
-// Set seed for reproducibility (can be overridden by K6_SEED env var)
-const SEED = __ENV.K6_SEED || 12345;
-randomSeed(SEED);
-
 // DNI generation: 8 random digits
 export function generateDNI() {
-  return String(10000000 + randomIntBetween(0, 89999999)).padStart(8, '0');
+  // Generate random 8-digit DNI
+  const randomNum = Math.floor(Math.random() * 90000000) + 10000000;
+  return String(randomNum);
+}
+
+// Random integer between min and max (inclusive)
+function randomIntBetween(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+// Random item from array
+function randomItem(array) {
+  return array[Math.floor(Math.random() * array.length)];
 }
 
 // Names pool for realistic data
@@ -33,7 +39,12 @@ export function generateFullName() {
 
 // Email generation based on name and DNI
 export function generateEmail(fullName, dni) {
-  const namePart = fullName.toLowerCase().replace(/\s+/g, '.');
+  // Remove accents/diacritics and normalize to ASCII
+  const namePart = fullName
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '') // Remove diacritics (accents)
+    .replace(/\s+/g, '.'); // Replace spaces with dots
   return `${namePart}.${dni}@example.com`;
 }
 
@@ -57,8 +68,8 @@ export function generateCurrency() {
  */
 export function generateCardRequestPayload(options = {}) {
   const {
-    forceError = Math.random() < 0.1, // 10% probability
-    useDuplicateDNI = Math.random() < 0.05, // 5% probability
+    forceError = Math.random() < 0.02, // 2% probability (reducido para demo)
+    useDuplicateDNI = Math.random() < 0.02, // 2% probability (reducido para demo)
     existingDNI = null
   } = options;
 

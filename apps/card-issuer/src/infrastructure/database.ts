@@ -4,8 +4,8 @@
  */
 
 import pg from 'pg';
-import { Config } from '../config/config.js';
-import { Logger } from './logger.js';
+import { Config } from '../config/config';
+import { Logger } from './logger';
 
 const { Pool } = pg;
 
@@ -13,11 +13,11 @@ export class Database {
   private pool: pg.Pool;
 
   constructor(
-    config: Config,
+    private readonly config: Config,
     private readonly logger: Logger
   ) {
     this.pool = new Pool({
-      connectionString: config.databaseUrl,
+      connectionString: this.config.databaseUrl,
       max: 20,
       idleTimeoutMillis: 30000,
       connectionTimeoutMillis: 5000,

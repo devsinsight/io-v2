@@ -4,8 +4,8 @@
  */
 
 import pg from 'pg';
-import { Config } from '../config/config.js';
-import { Logger } from './logger.js';
+import { Config } from '../config/config';
+import { Logger } from './logger';
 
 const { Pool } = pg;
 
@@ -13,7 +13,7 @@ export class Database {
   private pool: pg.Pool;
 
   constructor(
-    private readonly config: Config,
+    config: Config,
     private readonly logger: Logger
   ) {
     this.pool = new Pool({
@@ -28,7 +28,7 @@ export class Database {
     });
   }
 
-  async query<T = any>(text: string, params?: any[]): Promise<pg.QueryResult<T>> {
+  async query<T extends pg.QueryResultRow = any>(text: string, params?: any[]): Promise<pg.QueryResult<T>> {
     const start = Date.now();
     try {
       const result = await this.pool.query<T>(text, params);

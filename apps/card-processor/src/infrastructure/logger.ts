@@ -3,7 +3,7 @@
  */
 
 import pino from 'pino';
-import { Config } from '../config/config.js';
+import { Config } from '../config/config';
 
 export function createLogger(config: Config) {
   return pino({

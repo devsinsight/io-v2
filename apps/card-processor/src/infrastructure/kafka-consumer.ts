@@ -4,10 +4,10 @@
  */
 
 import { Kafka, Consumer, EachMessagePayload } from 'kafkajs';
-import { Config } from '../config/config.js';
-import { Logger } from './logger.js';
-import { Metrics } from './metrics.js';
-import { ProcessCardRequestUseCase } from '../application/process-card-request.use-case.js';
+import { Config } from '../config/config';
+import { Logger } from './logger';
+import { Metrics } from './metrics';
+import { ProcessCardRequestUseCase } from '../application/process-card-request.use-case';
 import { CardRequestedEvent, CardRequestedEventSchema } from '@io/shared';
 
 export class KafkaConsumerClient {
